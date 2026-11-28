@@ -60,10 +60,11 @@ Each is off until turned on in the settings ("More for each robot"):
 - **Robot stuck** (`stuckSensor`): a contact sensor that opens only while the robot is stuck where it is (trapped, wheels lifted or jammed, brush jammed, bumper stuck, tilted).
 - **Dock not found** (`dockSensor`): a contact sensor that opens only while the robot cannot find or reach its dock.
 - **Clean not finished** (`incompleteSensor`): a contact sensor that opens when a clean ends before it was finished, for example when the robot could not reach a room, as the robot's own clean record says. It closes when the next clean starts; a clean you stopped yourself does not open it. The log says how each clean ended.
+- **Go to dock** (`homeSwitch`): a button that sends the robot back to its dock from wherever it is, ending a clean that is going on. On the dock, or already on its way, it does nothing. It turns itself off after a second.
 - **Do Not Disturb** (`dndSwitch`): a switch for the robot's quiet hours (those set in the Roborock app, 22:00-08:00 when none were).
 - **Volume** (`volumeSlider`): the robot's voice volume as a light's brightness; off is silent.
 
-Each can be renamed (`spotName`, `maintenanceName`, `errorName`, `stuckName`, `dockName`, `incompleteName`, `dndName`, `volumeName`).
+Each can be renamed (`spotName`, `maintenanceName`, `errorName`, `stuckName`, `dockName`, `incompleteName`, `homeName`, `dndName`, `volumeName`).
 
 For a notification on your phone: in Apple Home open the sensor's settings and turn on its notifications.
 

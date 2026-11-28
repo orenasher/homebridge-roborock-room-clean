@@ -631,6 +631,18 @@
         "placeholder": "S8 Clean Not Finished",
         "description": "Default: the robot's name + \"Clean Not Finished\"."
       },
+      "homeSwitch": {
+        "title": "Add a \"go to dock\" switch for each robot",
+        "type": "boolean",
+        "default": false,
+        "description": "A button: turn it on and the robot goes back to its dock from wherever it is (a clean going on is ended). If the robot is on the dock already, or on its way there, nothing happens. It turns itself off after a second."
+      },
+      "homeName": {
+        "title": "Go to dock switch name",
+        "type": "string",
+        "placeholder": "S8 Go To Dock",
+        "description": "Default: the robot's name + \"Go To Dock\"."
+      },
       "dndSwitch": {
         "title": "Add a Do Not Disturb switch for each robot",
         "type": "boolean",
@@ -732,6 +744,8 @@
         "dockName",
         "incompleteSensor",
         "incompleteName",
+        "homeSwitch",
+        "homeName",
         "dndSwitch",
         "dndName",
         "volumeSlider",

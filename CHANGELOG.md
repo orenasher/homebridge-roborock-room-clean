@@ -2,6 +2,12 @@
 
 Notable changes per version. Older versions (before 1.7.0) are in the git history.
 
+## 1.19.0
+
+- **New: "go to dock" switch** (`homeSwitch`): a button for each robot. Turn it on and the robot goes back to its dock from wherever it is (a clean going on is ended). If it is on the dock already, or on its way there, nothing happens. It turns itself off after a second. Off until turned on in the settings ("More for each robot")
+
+- **חדש: מתג "חזור לעגינה"** (`homeSwitch`): כפתור לכל רובוט. מדליקים אותו והרובוט חוזר לעמדת הטעינה מכל מקום שהוא נמצא (ניקוי שמתבצע מסתיים). אם הוא כבר בעמדה או בדרך אליה, לא קורה כלום. המתג נכבה לבד אחרי שנייה. כבוי עד שמפעילים אותו בהגדרות ("עוד לכל רובוט")
+
 ## 1.18.0
 
 - **New: mopping sensor** (`moppingSensor`): a contact sensor for each robot that is open while the robot is mopping (cleaning with the water on and the mop in place, also while it washes the mop in the middle of a clean) and closed otherwise. A vacuum-only clean opens only the cleaning sensor. Off until turned on in the settings, next to the cleaning sensor

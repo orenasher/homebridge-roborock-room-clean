@@ -42,7 +42,7 @@ const DOCKED = { state: 8, in_cleaning: 0, fan_power: 102, water_box_mode: 200, 
 
 test("extras are off by default", async () => {
   const t = await startPlatform({}, { status: DOCKED });
-  for (const name of ["S8 Spot Clean", "S8 Maintenance", "S8 Error", "S8 Do Not Disturb", "S8 Volume", "S8 Stuck", "S8 Dock Not Found", "S8 Clean Not Finished"]) assert.ok(!t.named(name), name);
+  for (const name of ["S8 Spot Clean", "S8 Maintenance", "S8 Error", "S8 Do Not Disturb", "S8 Volume", "S8 Stuck", "S8 Dock Not Found", "S8 Clean Not Finished", "S8 Go To Dock"]) assert.ok(!t.named(name), name);
   t.stop();
 });
 
@@ -152,6 +152,29 @@ test("clean not finished: opens when the robot's record says the clean was not f
   await run([{ state: 18, in_cleaning: 2 }, { state: 10, in_cleaning: 2 }, { state: 6, in_cleaning: 0 }, { state: 8, in_cleaning: 0 }], { complete: 0, reason: 21 });
   assert.equal(s.getCharacteristic(C).value, 0);
   assert.ok(t.logs.some((l) => /ended before it was finished .*finish reason 45/.test(l)), t.logs.join("\n"));
+  } finally {
+    t.stop();
+  }
+});
+
+test("go to dock switch: sends the robot home from anywhere, does nothing on the dock", async () => {
+  const robot = { status: { ...DOCKED, state: 18, in_cleaning: 3 } };
+  const t = await startPlatform({ homeSwitch: true, language: "he" }, robot);
+  try {
+    const on = t.named("S8 חזור לעגינה").getService("Switch").getCharacteristic(t.api.hap.Characteristic.On);
+    const sent = () => t.robotLog.map((l) => JSON.stringify(l)).filter((l) => /app_stop|app_charge/.test(l));
+    await on.setFn(true);
+    assert.ok(sent().some((l) => /app_stop/.test(l)) && sent().some((l) => /app_charge/.test(l)), sent().join("\n"));
+    const before = sent().length;
+    robot.status = { ...DOCKED, state: 8, in_cleaning: 0 };
+    await on.setFn(true);
+    assert.equal(sent().length, before, "on the dock: nothing sent");
+    robot.status = { ...DOCKED, state: 3, in_cleaning: 0 };
+    await on.setFn(true);
+    assert.ok(sent().length === before + 1 && /app_charge/.test(sent().at(-1)), "idle somewhere: only app_charge");
+    await wait(1200);
+    assert.equal(on.value, false, "springs back off");
+    assert.ok(t.logs.some((l) => /on the dock already/.test(l)), t.logs.join("\n"));
   } finally {
     t.stop();
   }

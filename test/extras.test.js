@@ -180,6 +180,38 @@ test("go to dock switch: sends the robot home from anywhere, does nothing on the
   }
 });
 
+test("stuck in a room: opens the sensor of the room the robot is stuck in, closes when it is free", async () => {
+  const t = await startPlatform({ stuckRoomSensors: true }, { status: DOCKED });
+  try {
+    const C = t.api.hap.Characteristic.ContactSensorState;
+    const extras = t.platform.extras.get(DUID);
+    const rooms = [...extras.roomSensors.values()];
+    assert.equal(rooms.length, 2, t.api.registered.map((a) => a.displayName).join(", "));
+    const [a, b] = rooms;
+    assert.match(a.name, /^S8 Stuck in /);
+    extras.channel.getMap = async () => {
+      throw new Error("no map");
+    };
+    // Seen cleaning in the second room, then trapped there.
+    t.platform.roomsNow.set(DUID, { room: null, candidate: b.room.segmentId, at: Date.now() });
+    extras.statusChanged({ ...DOCKED, state: 18, in_cleaning: 3 });
+    extras.statusChanged({ ...DOCKED, state: 12, error_code: 8 });
+    await wait(50);
+    assert.equal(b.contact.getCharacteristic(C).value, 1, t.logs.join("\n"));
+    assert.equal(a.contact.getCharacteristic(C).value, 0);
+    // Free again.
+    extras.statusChanged({ ...DOCKED, state: 18, in_cleaning: 3, error_code: 0 });
+    await wait(50);
+    assert.equal(b.contact.getCharacteristic(C).value, 0);
+    // A dustbin error is not "stuck".
+    extras.statusChanged({ ...DOCKED, state: 12, error_code: 9 });
+    await wait(50);
+    assert.ok(rooms.every((r) => r.contact.getCharacteristic(C).value === 0));
+  } finally {
+    t.stop();
+  }
+});
+
 test("Do Not Disturb: on sets the robot's hours, off closes them; read from the robot", async () => {
   const robot = { status: DOCKED, dnd: { start_hour: 23, start_minute: 30, end_hour: 7, end_minute: 0, enabled: 1 } };
   const t = await startPlatform({ dndSwitch: true }, robot);

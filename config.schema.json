@@ -607,6 +607,12 @@
         "placeholder": "S8 Stuck",
         "description": "Default: the robot's name + \"Stuck\"."
       },
+      "stuckRoomSensors": {
+        "title": "Add a \"stuck in this room\" sensor for each room",
+        "type": "boolean",
+        "default": false,
+        "description": "One contact sensor per room (e.g. \"S8 Stuck in Kitchen\"): it opens when the robot gets stuck in that room, and closes when it is free again. The room is read from where the map puts the robot. For a notification that says where to go."
+      },
       "dockSensor": {
         "title": "Add a \"dock not found\" sensor for each robot",
         "type": "boolean",
@@ -740,6 +746,7 @@
         "errorName",
         "stuckSensor",
         "stuckName",
+        "stuckRoomSensors",
         "dockSensor",
         "dockName",
         "incompleteSensor",

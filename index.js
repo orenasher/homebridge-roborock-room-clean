@@ -257,7 +257,7 @@ class RoborockRoomCleanPlatform {
       if (this.config.childLockSwitch === true) {
         wanted.add(this.setupChildLock(robot, channel, robots.length > 1));
       }
-      const extras = new RobotExtras(this, robot, channel, robots.length > 1);
+      const extras = new RobotExtras(this, robot, channel, robots.length > 1, segments);
       for (const uuid of extras.setup()) wanted.add(uuid);
       this.extras.set(robot.duid, extras);
       for (const def of this.buildPrograms(robot, segments, robots.length > 1)) {

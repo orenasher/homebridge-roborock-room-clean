@@ -2,6 +2,12 @@
 
 Notable changes per version. Older versions (before 1.7.0) are in the git history.
 
+## 1.20.0
+
+- **New: "stuck in this room" sensors** (`stuckRoomSensors`): one contact sensor for each room, e.g. "S8 Stuck in Kitchen". It opens when the robot gets stuck in that room and closes when it is free again, so the notification tells you where to go. The room is read from where the map puts the robot. Off until turned on in the settings ("More for each robot")
+
+- **חדש: חיישני "תקוע בחדר"** (`stuckRoomSensors`): חיישן מגע לכל חדר, לדוגמה "S8 תקוע במטבח". הוא נפתח כשהרובוט נתקע בחדר הזה ונסגר כשהוא משתחרר, כך שההתראה אומרת לאן ללכת. החדר נקבע לפי המיקום של הרובוט במפה. כבוי עד שמפעילים אותו בהגדרות ("עוד לכל רובוט")
+
 ## 1.19.0
 
 - **New: "go to dock" switch** (`homeSwitch`): a button for each robot. Turn it on and the robot goes back to its dock from wherever it is (a clean going on is ended). If it is on the dock already, or on its way there, nothing happens. It turns itself off after a second. Off until turned on in the settings ("More for each robot")

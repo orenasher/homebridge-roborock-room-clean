@@ -157,21 +157,32 @@ test("clean not finished: opens when the robot's record says the clean was not f
   }
 });
 
-test("go to dock switch: sends the robot home from anywhere, does nothing on the dock", async () => {
-  const robot = { status: { ...DOCKED, state: 18, in_cleaning: 3 } };
+test("go to dock switch: sends the robot home from anywhere (again when it refuses right after a stop), does nothing on the dock", async () => {
+  const robot = { status: { ...DOCKED, state: 18, in_cleaning: 3 }, refuse: { app_charge: 1 } };
   const t = await startPlatform({ homeSwitch: true, language: "he" }, robot);
   try {
+    t.platform.dockRetryMs = 50;
+    const extras = t.platform.extras.get(DUID);
+    extras.homeCheckMs = 100;
     const on = t.named("S8 חזור לעגינה").getService("Switch").getCharacteristic(t.api.hap.Characteristic.On);
     const sent = () => t.robotLog.map((l) => JSON.stringify(l)).filter((l) => /app_stop|app_charge/.test(l));
+    const charges = () => sent().filter((l) => /app_charge/.test(l)).length;
     await on.setFn(true);
-    assert.ok(sent().some((l) => /app_stop/.test(l)) && sent().some((l) => /app_charge/.test(l)), sent().join("\n"));
+    await extras.homeRun;
+    assert.ok(sent().some((l) => /app_stop/.test(l)), sent().join("\n"));
+    // Refused once (action locked) and asked again; then, as this fake robot never moves, asked twice more.
+    assert.equal(charges(), 4, sent().join("\n"));
+    // Still standing where it stopped after that: asked again.
+    assert.ok(t.logs.some((l) => /has not set off for the dock/.test(l)), t.logs.join("\n"));
     const before = sent().length;
     robot.status = { ...DOCKED, state: 8, in_cleaning: 0 };
     await on.setFn(true);
+    await extras.homeRun;
     assert.equal(sent().length, before, "on the dock: nothing sent");
-    robot.status = { ...DOCKED, state: 3, in_cleaning: 0 };
+    robot.status = { ...DOCKED, state: 6, in_cleaning: 0 };
     await on.setFn(true);
-    assert.ok(sent().length === before + 1 && /app_charge/.test(sent().at(-1)), "idle somewhere: only app_charge");
+    await extras.homeRun;
+    assert.equal(sent().length, before, "on its way: nothing sent");
     await wait(1200);
     assert.equal(on.value, false, "springs back off");
     assert.ok(t.logs.some((l) => /on the dock already/.test(l)), t.logs.join("\n"));

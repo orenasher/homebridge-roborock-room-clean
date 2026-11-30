@@ -2,6 +2,12 @@
 
 Notable changes per version. Older versions (before 1.7.0) are in the git history.
 
+## 1.20.1
+
+- **Fixed: the "go to dock" switch stopped the robot but did not send it home.** Right after a stop the robot refuses "go to the dock" for a moment; the switch now waits and asks again, and checks a few seconds later that the robot really set off (if not, it asks once more). The switch also answers Apple Home at once
+
+- **תוקן: מתג "חזור לעגינה" עצר את השואב אבל לא החזיר אותו לעמדה.** מיד אחרי עצירה השואב מסרב לפקודת "חזור לעגינה" לרגע; עכשיו המתג מחכה ומבקש שוב, ובודק כמה שניות אחר כך שהשואב באמת יצא לדרך (ואם לא, מבקש שוב). המתג גם עונה לאפליקציית הבית מיד
+
 ## 1.20.0
 
 - **New: "stuck in this room" sensors** (`stuckRoomSensors`): one contact sensor for each room, e.g. "S8 Stuck in Kitchen". It opens when the robot gets stuck in that room and closes when it is free again, so the notification tells you where to go. The room is read from where the map puts the robot. Off until turned on in the settings ("More for each robot")

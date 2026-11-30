@@ -2,6 +2,12 @@
 
 Notable changes per version. Older versions (before 1.7.0) are in the git history.
 
+## 1.20.2
+
+- **Fixed: the "dock not found" sensor did not open when the S8 could not find its dock.** The S8 tells this only to the Roborock app, with no error in the status the plugin reads. The sensor now also opens when the robot was on its way to the dock and stopped short (sleeping, idle or in error, off the dock), and closes once it is on the dock or cleaning again. The log says the state and error it stopped with
+
+- **תוקן: חיישן "לא מוצא עגינה" לא נפתח כשה-S8 לא מצא את עמדת הטעינה.** ה-S8 מדווח על כך רק לאפליקציית Roborock, בלי תקלה בסטטוס שהפלאגין קורא. עכשיו החיישן נפתח גם כשהשואב היה בדרך לעמדה ונעצר לפני שהגיע (במצב שינה, המתנה או תקלה, מחוץ לעמדה), ונסגר כשהוא בעמדה או מנקה שוב. בלוג נכתב באיזה מצב ובאיזו תקלה הוא נעצר
+
 ## 1.20.1
 
 - **Fixed: the "go to dock" switch stopped the robot but did not send it home.** Right after a stop the robot refuses "go to the dock" for a moment; the switch now waits and asks again, and checks a few seconds later that the robot really set off (if not, it asks once more). The switch also answers Apple Home at once

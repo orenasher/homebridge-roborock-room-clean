@@ -59,7 +59,7 @@ Each is off until turned on in the settings ("More for each robot"):
 - **Error sensor** (`errorSensor`): a contact sensor that opens while the robot is stuck or has an error; what the error is goes in the log.
 - **Robot stuck** (`stuckSensor`): a contact sensor that opens only while the robot is stuck where it is (trapped, wheels lifted or jammed, brush jammed, bumper stuck, tilted).
 - **Stuck in a room** (`stuckRoomSensors`): one contact sensor per room, e.g. "S8 Stuck in Kitchen". It opens when the robot gets stuck in that room (the room is read from where the map puts the robot) and closes when it is free again.
-- **Dock not found** (`dockSensor`): a contact sensor that opens only while the robot cannot find or reach its dock.
+- **Dock not found** (`dockSensor`): a contact sensor that opens while the robot cannot find or reach its dock: when it reports so, or when it stops short on its way to the dock (the S8 tells only the Roborock app, with no error in its status). It closes once the robot is on the dock or cleaning again.
 - **Clean not finished** (`incompleteSensor`): a contact sensor that opens when a clean ends before it was finished, for example when the robot could not reach a room, as the robot's own clean record says. It closes when the next clean starts; a clean you stopped yourself does not open it. The log says how each clean ended.
 - **Go to dock** (`homeSwitch`): a button that sends the robot back to its dock from wherever it is, ending a clean that is going on. On the dock, or already on its way, it does nothing. It turns itself off after a second.
 - **Do Not Disturb** (`dndSwitch`): a switch for the robot's quiet hours (those set in the Roborock app, 22:00-08:00 when none were).

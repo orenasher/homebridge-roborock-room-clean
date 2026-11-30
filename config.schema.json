@@ -617,7 +617,7 @@
         "title": "Add a \"dock not found\" sensor for each robot",
         "type": "boolean",
         "default": false,
-        "description": "A contact sensor that opens only while the robot cannot find or reach its dock, for a notification."
+        "description": "A contact sensor that opens while the robot cannot find or reach its dock: when it reports so, or when it stops short on its way to the dock. It closes once the robot is on the dock or cleaning again. For a notification."
       },
       "dockName": {
         "title": "Dock not found sensor name",

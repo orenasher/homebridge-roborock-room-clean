@@ -122,6 +122,16 @@ test("stuck and dock sensors: each opens only for its own errors", async () => {
   assert.equal(dock.getCharacteristic(C).value, 0);
   extras.statusChanged({ ...DOCKED, state: 5, error_code: 0 });
   assert.equal(dock.getCharacteristic(C).value, 0);
+  // Heading home, then stopped short with no error code (as the S8 does when it cannot find the dock).
+  extras.statusChanged({ ...DOCKED, state: 6, error_code: 0 });
+  assert.equal(dock.getCharacteristic(C).value, 0);
+  extras.statusChanged({ ...DOCKED, state: 3, error_code: 0 });
+  assert.equal(dock.getCharacteristic(C).value, 1, "gave up on the way home");
+  assert.equal(stuck.getCharacteristic(C).value, 0);
+  extras.statusChanged({ ...DOCKED, state: 3, error_code: 0 });
+  assert.equal(dock.getCharacteristic(C).value, 1, "stays open");
+  extras.statusChanged({ ...DOCKED, state: 8, error_code: 0 });
+  assert.equal(dock.getCharacteristic(C).value, 0, "closed once on the dock");
   assert.ok(t.logs.some((l) => /S8 תקוע: open: robot trapped/.test(l)), t.logs.join("\n"));
   t.stop();
 });

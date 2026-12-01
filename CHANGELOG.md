@@ -2,6 +2,11 @@
 
 Notable changes per version. Older versions (before 1.7.0) are in the git history.
 
+## 1.20.3
+
+- ✅ **Node.js 26 support** – the plugin is now marked compatible with Node 26 in Homebridge UI. No code changes.
+- ✅ **תמיכה ב‑Node.js 26** – הפלאגין מסומן עכשיו כתואם ל‑Node 26 ב‑Homebridge UI. אין שינוי בקוד, והעדכון בטוח לחלוטין.
+
 ## 1.20.2
 
 - **Fixed: the "dock not found" sensor did not open when the S8 could not find its dock.** The S8 tells this only to the Roborock app, with no error in the status the plugin reads. The sensor now also opens when the robot was on its way to the dock and stopped short (sleeping, idle or in error, off the dock), and closes once it is on the dock or cleaning again. The log says the state and error it stopped with

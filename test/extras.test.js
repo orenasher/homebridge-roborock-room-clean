@@ -42,7 +42,7 @@ const DOCKED = { state: 8, in_cleaning: 0, fan_power: 102, water_box_mode: 200, 
 
 test("extras are off by default", async () => {
   const t = await startPlatform({}, { status: DOCKED });
-  for (const name of ["S8 Spot Clean", "S8 Maintenance", "S8 Error", "S8 Do Not Disturb", "S8 Volume", "S8 Stuck", "S8 Dock Not Found", "S8 Clean Not Finished", "S8 Go To Dock"]) assert.ok(!t.named(name), name);
+  for (const name of ["S8 Spot Clean", "S8 Maintenance", "S8 Error", "S8 Do Not Disturb", "S8 Volume", "S8 Stuck", "S8 Dock Not Found", "S8 Clean Not Finished", "S8 Go To Dock", "S8 Clean Finished"]) assert.ok(!t.named(name), name);
   t.stop();
 });
 
@@ -228,6 +228,38 @@ test("stuck in a room: opens the sensor of the room the robot is stuck in, close
     extras.statusChanged({ ...DOCKED, state: 12, error_code: 9 });
     await wait(50);
     assert.ok(rooms.every((r) => r.contact.getCharacteristic(C).value === 0));
+  } finally {
+    t.stop();
+  }
+});
+
+test("clean finished: opens for a moment when a clean ends on its own, not when paused or stopped by hand", async () => {
+  const t = await startPlatform({ finishedSensor: true, language: "he" }, { status: DOCKED });
+  try {
+    const C = t.api.hap.Characteristic.ContactSensorState;
+    const s = t.named("S8 סיים לנקות").getService("ContactSensor");
+    const extras = t.platform.extras.get(DUID);
+    extras.finishedOpenMs = 100;
+    const say = (st) => extras.statusChanged({ ...DOCKED, ...st });
+    const value = () => s.getCharacteristic(C).value;
+    // Paused in the middle to empty the bin, then on again: no announcement.
+    say({ state: 18, in_cleaning: 3 });
+    say({ state: 10, in_cleaning: 3 });
+    assert.equal(value(), 0, "paused");
+    say({ state: 18, in_cleaning: 3 });
+    // Finished on its own and went home.
+    say({ state: 6, in_cleaning: 3 });
+    say({ state: 8, in_cleaning: 0 });
+    assert.equal(value(), 1, "finished");
+    await wait(200);
+    assert.equal(value(), 0, "closes again");
+    // Stopped by hand and sent home: no announcement.
+    say({ state: 18, in_cleaning: 3 });
+    say({ state: 3, in_cleaning: 0 });
+    say({ state: 6, in_cleaning: 0 });
+    say({ state: 8, in_cleaning: 0 });
+    assert.equal(value(), 0, "stopped by hand");
+    assert.ok(t.logs.some((l) => /stopped by hand, not announced/.test(l)), t.logs.join("\n"));
   } finally {
     t.stop();
   }

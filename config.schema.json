@@ -637,6 +637,18 @@
         "placeholder": "S8 Clean Not Finished",
         "description": "Default: the robot's name + \"Clean Not Finished\"."
       },
+      "finishedSensor": {
+        "title": "Add a \"clean finished\" sensor for each robot",
+        "type": "boolean",
+        "default": false,
+        "description": "A contact sensor that opens for a minute when a clean ends on its own (the robot heads back to its dock), for an announcement or a notification. Pausing in the middle (e.g. to empty the bin) does not open it, nor a clean you stopped yourself."
+      },
+      "finishedName": {
+        "title": "Clean finished sensor name",
+        "type": "string",
+        "placeholder": "S8 Clean Finished",
+        "description": "Default: the robot's name + \"Clean Finished\"."
+      },
       "homeSwitch": {
         "title": "Add a \"go to dock\" switch for each robot",
         "type": "boolean",
@@ -751,6 +763,8 @@
         "dockName",
         "incompleteSensor",
         "incompleteName",
+        "finishedSensor",
+        "finishedName",
         "homeSwitch",
         "homeName",
         "dndSwitch",

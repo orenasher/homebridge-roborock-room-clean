@@ -2,6 +2,12 @@
 
 Notable changes per version. Older versions (before 1.7.0) are in the git history.
 
+## 1.21.0
+
+- **New: "clean finished" sensor** (`finishedSensor`): a contact sensor for each robot that opens for a minute when a clean ends on its own and the robot heads back to its dock. Use it for "the robot finished" announcements: pausing in the middle (for example to empty the bin) does not open it, nor a clean you stopped yourself. The cleaning sensor closes on a pause too, so it announced "finished" when you only paused. Off until turned on in the settings ("More for each robot")
+
+- **חדש: חיישן "סיים לנקות"** (`finishedSensor`): חיישן מגע לכל רובוט שנפתח לדקה כשניקוי מסתיים מעצמו והרובוט חוזר לעמדה. מתאים להכרזה "השואב סיים לנקות": השהיה באמצע (למשל לריקון המיכל) לא פותחת אותו, וגם לא ניקוי שעצרת בעצמך. חיישן הניקוי נסגר גם בהשהיה, ולכן הוא הכריז "סיים" גם כשרק עצרת לרגע. כבוי עד שמפעילים אותו בהגדרות ("עוד לכל רובוט")
+
 ## 1.20.3
 
 - ✅ **Node.js 26 support** – the plugin is now marked compatible with Node 26 in Homebridge UI. No code changes.

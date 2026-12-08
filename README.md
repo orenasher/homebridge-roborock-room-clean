@@ -61,11 +61,12 @@ Each is off until turned on in the settings ("More for each robot"):
 - **Stuck in a room** (`stuckRoomSensors`): one contact sensor per room, e.g. "S8 Stuck in Kitchen". It opens when the robot gets stuck in that room (the room is read from where the map puts the robot) and closes when it is free again.
 - **Dock not found** (`dockSensor`): a contact sensor that opens while the robot cannot find or reach its dock: when it reports so, or when it stops short on its way to the dock (the S8 tells only the Roborock app, with no error in its status). It closes once the robot is on the dock or cleaning again.
 - **Clean not finished** (`incompleteSensor`): a contact sensor that opens when a clean ends before it was finished, for example when the robot could not reach a room, as the robot's own clean record says. It closes when the next clean starts; a clean you stopped yourself does not open it. The log says how each clean ended.
+- **Clean finished** (`finishedSensor`): a contact sensor that opens for a minute when a clean ends on its own and the robot heads back to its dock: use it for an announcement ("when it opens"). Pausing in the middle, for example to empty the bin, does not open it, nor a clean you stopped yourself. (The cleaning sensor closes on a pause too, so it is not the right trigger for "finished".)
 - **Go to dock** (`homeSwitch`): a button that sends the robot back to its dock from wherever it is, ending a clean that is going on. On the dock, or already on its way, it does nothing. It turns itself off after a second.
 - **Do Not Disturb** (`dndSwitch`): a switch for the robot's quiet hours (those set in the Roborock app, 22:00-08:00 when none were).
 - **Volume** (`volumeSlider`): the robot's voice volume as a light's brightness; off is silent.
 
-Each can be renamed (`spotName`, `maintenanceName`, `errorName`, `stuckName`, `dockName`, `incompleteName`, `homeName`, `dndName`, `volumeName`).
+Each can be renamed (`spotName`, `maintenanceName`, `errorName`, `stuckName`, `dockName`, `incompleteName`, `finishedName`, `homeName`, `dndName`, `volumeName`).
 
 For a notification on your phone: in Apple Home open the sensor's settings and turn on its notifications.
 

@@ -4,7 +4,7 @@
 //  - standard settings screen: config.schema.json "footerDisplay"
 // Also writes release-notes.md: this version's notes + the WhatsApp community links (used for the GitHub release,
 // which Homebridge UI shows as the release notes when updating).
-// Usage: node .github/scripts/whats-new.cjs [--notes-only]
+// Usage: node .github/scripts/whats-new.js [--notes-only]
 'use strict';
 const fs = require('fs');
 
@@ -37,13 +37,20 @@ function bullets(body) {
 }
 
 // --- release notes ---
+const FBG = 'https://www.facebook.com/share/g/1DbzBW7MWB/';
+const FBP = 'https://www.facebook.com/share/18DkzAx47R/';
+const TG = 'https://t.me/homekitisrael';
 const FOOTER = [
   '',
   '---',
   '',
-  '💬 **Apple Home Israel · בית חכם** — the smart-home community on WhatsApp: help with setup, questions, and new plugins and updates first.',
+  '### 📢 Apple Home Israel · בית חכם',
   '',
-  `👥 **[Join the WhatsApp community · הצטרפו לקהילה](${COMM})** · 📢 **[Follow the channel · עקבו אחרי הערוץ](${CHAN})**`,
+  `**👉 [Follow the WhatsApp channel · עקבו אחרי ערוץ הוואטסאפ](${CHAN}) 👈**`,
+  '',
+  'New plugins, updates and smart-home tips – first on the channel · פלאגינים חדשים, עדכונים וטיפים – קודם כל בערוץ',
+  '',
+  `👥 [WhatsApp community · קהילה](${COMM}) · 👍 [Facebook group · קבוצה](${FBG}) · 📘 [Facebook page · דף](${FBP}) · ✈️ [Telegram · טלגרם](${TG})`,
   '',
 ].join('\n');
 const notesBody = current && current.version === version ? current.body : `Version ${version}`;
@@ -66,7 +73,7 @@ if (fs.existsSync(ui)) {
     const li = (arr) => arr.map((t) => `<li style="margin:3px 0">${md2html(t)}</li>`).join('');
     const block = `<!-- whats-new:start -->
 <details class="oa-whats-new" open style="border:1px solid rgba(128,128,128,.35);border-left:4px solid #25d366;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.45">
-  <summary style="cursor:pointer;font-weight:700;font-size:15px">📰 What's new in v${esc(version)} · מה חדש בגרסה ${esc(version)}</summary>
+  <summary style="cursor:pointer;font-weight:700;font-size:15px">📰 What's new in v${esc(version)} · <bdi dir="rtl">מה חדש בגרסה ${esc(version)}</bdi></summary>
   ${en.length ? `<ul style="margin:8px 0 0;padding-left:20px">${li(en)}</ul>` : ''}
   ${he.length ? `<ul dir="rtl" style="margin:8px 0 0;padding-right:20px;padding-left:0;text-align:right">${li(he)}</ul>` : ''}
 </details>

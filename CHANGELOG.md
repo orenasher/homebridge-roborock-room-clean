@@ -2,6 +2,11 @@
 
 Notable changes per version. Older versions (before 1.7.0) are in the git history.
 
+## 1.21.1
+
+- 💬 **Join the Apple Home Israel community on WhatsApp** – links to the WhatsApp community and channel now appear at the top of the settings screen and in the guide. Get help with setup, ask questions and be the first to hear about new plugins and updates. Nothing changes in how the plugin works.
+- 💬 **הצטרפו לקהילת בית חכם – Apple Home Israel בוואטסאפ** – קישורים לקהילה ולערוץ בוואטסאפ מופיעים עכשיו בראש מסך ההגדרות ובמדריך. מקבלים עזרה בהתקנה, שואלים שאלות ושומעים ראשונים על פלאגינים חדשים ועדכונים. בפעולת הפלאגין לא השתנה כלום.
+
 ## 1.21.0
 
 - **New: "clean finished" sensor** (`finishedSensor`): a contact sensor for each robot that opens for a minute when a clean ends on its own and the robot heads back to its dock. Use it for "the robot finished" announcements: pausing in the middle (for example to empty the bin) does not open it, nor a clean you stopped yourself. The cleaning sensor closes on a pause too, so it announced "finished" when you only paused. Off until turned on in the settings ("More for each robot")

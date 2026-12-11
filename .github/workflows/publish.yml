@@ -9,6 +9,8 @@ on:
   workflow_dispatch:
 jobs:
   npm:
+    # after the GitHub release, so "What's new" is already there when Homebridge UI shows the update
+    needs: release
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -27,7 +29,6 @@ jobs:
           if npm view "$NAME@$VER" version >/dev/null 2>&1; then echo "$NAME@$VER is already on npm"; else npm publish --access public; fi
   release:
     # GitHub release with this version's notes from CHANGELOG.md — Homebridge UI shows them when updating
-    needs: npm
     runs-on: ubuntu-latest
     permissions:
       contents: write

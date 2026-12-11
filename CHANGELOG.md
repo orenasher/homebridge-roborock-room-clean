@@ -2,6 +2,11 @@
 
 Notable changes per version. Older versions (before 1.7.0) are in the git history.
 
+## 1.21.2
+
+- 📰 **What's new, right in the settings screen** – after every update, the settings screen shows a "What's new" box with the latest changes in English and Hebrew. The release notes in Homebridge UI now also carry the links to the Apple Home Israel WhatsApp community and channel. Nothing changes in how the plugin works.
+- 📰 **מה חדש – ישר במסך ההגדרות** – אחרי כל עדכון מופיעה במסך ההגדרות תיבת "מה חדש" עם השינויים האחרונים, באנגלית ובעברית. גם הערות העדכון ב‑Homebridge UI כוללות עכשיו את הקישורים לקהילה ולערוץ של בית חכם – Apple Home Israel בוואטסאפ. בפעולת הפלאגין לא השתנה כלום.
+
 ## 1.21.1
 
 - 💬 **Join the Apple Home Israel community on WhatsApp** – links to the WhatsApp community and channel now appear at the top of the settings screen and in the guide. Get help with setup, ask questions and be the first to hear about new plugins and updates. Nothing changes in how the plugin works.

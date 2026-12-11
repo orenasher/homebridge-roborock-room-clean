@@ -20,7 +20,7 @@ jobs:
           node-version: 24
           registry-url: 'https://registry.npmjs.org'
       # "What's new" for this version in the settings screen
-      - run: node .github/scripts/whats-new.cjs && rm -f release-notes.md
+      - run: node .github/scripts/ensure-promo.cjs && node .github/scripts/whats-new.cjs && rm -f release-notes.md
       # Skips when this version is already on npm
       - run: |
           NAME=$(node -p "require('./package.json').name"); VER=$(node -p "require('./package.json').version")

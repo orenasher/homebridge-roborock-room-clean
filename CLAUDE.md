@@ -9,13 +9,17 @@ Every update of this plugin keeps the Apple Home Israel community promo. Never r
 - Facebook group (Apple HomeKit Israel): https://www.facebook.com/share/g/1DbzBW7MWB/
 - Facebook page: https://www.facebook.com/share/18DkzAx47R/
 - Telegram: https://t.me/homekitisrael
+- Instagram: https://www.instagram.com/homekitisrael
+- TikTok: https://www.tiktok.com/@homekitisrael
+
+Design (the same in every plugin and every update): the WhatsApp channel is one big button at the very top, with the WhatsApp logo; every other link has its network's own logo (not an emoji).
 
 Where it lives (texts in `.github/scripts/promo.json`):
 - README.md (and README.he.md): `<!-- community-links:start -->` banner and `<!-- community-links-footer:start -->` section, plus the "📢 Stay updated / רוצים להתעדכן?" line at the end of the install steps.
 - Settings screen: the `<!-- community-links:start -->` banner in `homebridge-ui/public/index.html`, or the top of `headerDisplay` in `config.schema.json`.
 - Release notes: added automatically by `.github/scripts/whats-new.cjs`.
 
-`.github/scripts/ensure-promo.cjs` runs before every npm publish and puts anything missing back. `node .github/scripts/ensure-promo.cjs --check` shows whether it is all in place.
+`.github/scripts/ensure-promo.cjs` runs before every npm publish and puts anything missing back and updates the banners to the design in `promo.json` (so change the design there, in all the plugins). `node .github/scripts/ensure-promo.cjs --check` shows whether it is all in place.
 
 ## Every update
 - Bump the version in package.json (regular `latest` release, never a beta tag).

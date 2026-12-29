@@ -40,17 +40,24 @@ function bullets(body) {
 const FBG = 'https://www.facebook.com/share/g/1DbzBW7MWB/';
 const FBP = 'https://www.facebook.com/share/18DkzAx47R/';
 const TG = 'https://t.me/homekitisrael';
+const IG = 'https://www.instagram.com/homekitisrael';
+const TT = 'https://www.tiktok.com/@homekitisrael';
 const FOOTER = [
   '',
   '---',
   '',
-  '### 📢 Apple Home Israel · בית חכם',
+  `<a href="${CHAN}"><img alt="Follow the WhatsApp channel" src="https://img.shields.io/badge/Follow%20the%20WhatsApp%20channel-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" height="56"></a>`,
   '',
   `**👉 [Follow the WhatsApp channel · עקבו אחרי ערוץ הוואטסאפ](${CHAN}) 👈**`,
   '',
-  'New plugins, updates and smart-home tips – first on the channel · פלאגינים חדשים, עדכונים וטיפים – קודם כל בערוץ',
+  '**Apple Home Israel · בית חכם** – new plugins, updates and smart-home tips, first on the channel · פלאגינים חדשים, עדכונים וטיפים – קודם כל בערוץ',
   '',
-  `👥 [WhatsApp community · קהילה](${COMM}) · 👍 [Facebook group · קבוצה](${FBG}) · 📘 [Facebook page · דף](${FBP}) · ✈️ [Telegram · טלגרם](${TG})`,
+  `<a href="${COMM}"><img alt="WhatsApp community" src="https://img.shields.io/badge/WhatsApp%20community-128C7E?style=for-the-badge&logo=whatsapp&logoColor=white"></a>`,
+  `<a href="${FBG}"><img alt="Facebook group" src="https://img.shields.io/badge/Facebook%20group-1877F2?style=for-the-badge&logo=facebook&logoColor=white"></a>`,
+  `<a href="${FBP}"><img alt="Facebook page" src="https://img.shields.io/badge/Facebook%20page-0866FF?style=for-the-badge&logo=facebook&logoColor=white"></a>`,
+  `<a href="${TG}"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-229ED9?style=for-the-badge&logo=telegram&logoColor=white"></a>`,
+  `<a href="${IG}"><img alt="Instagram" src="https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white"></a>`,
+  `<a href="${TT}"><img alt="TikTok" src="https://img.shields.io/badge/TikTok-000000?style=for-the-badge&logo=tiktok&logoColor=white"></a>`,
   '',
 ].join('\n');
 const notesBody = current && current.version === version ? current.body : `Version ${version}`;
@@ -74,7 +81,7 @@ if (fs.existsSync(ui)) {
     const block = `<!-- whats-new:start -->
 <details class="oa-whats-new" open style="border:1px solid rgba(128,128,128,.35);border-left:4px solid #25d366;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.45">
   <summary style="cursor:pointer;font-weight:700;font-size:15px">📰 What's new in v${esc(version)} · <bdi dir="rtl">מה חדש בגרסה ${esc(version)}</bdi></summary>
-  ${en.length ? `<ul style="margin:8px 0 0;padding-left:20px">${li(en)}</ul>` : ''}
+  ${en.length ? `<ul dir="ltr" style="margin:8px 0 0;padding-left:20px;padding-right:0;text-align:left">${li(en)}</ul>` : ''}
   ${he.length ? `<ul dir="rtl" style="margin:8px 0 0;padding-right:20px;padding-left:0;text-align:right">${li(he)}</ul>` : ''}
 </details>
 <!-- whats-new:end -->`;

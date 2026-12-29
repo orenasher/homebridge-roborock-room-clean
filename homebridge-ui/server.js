@@ -8,8 +8,10 @@ const { RoborockLogin, getHomeData, getRoutines } = require("../lib/cloud");
 const { makePicture } = require("../lib/picture");
 const { THEMES, DEFAULT_THEME, COLOR_KEYS } = require("../lib/themes");
 const { demoMap, demoRooms } = require("../lib/demo-map");
+const { roomList } = require("../lib/rooms");
 
 const STORAGE_DIR = "roborock-room-clean";
+
 
 class UiServer extends HomebridgePluginUiServer {
   constructor() {
@@ -39,7 +41,7 @@ class UiServer extends HomebridgePluginUiServer {
       let rooms = [];
       for (const f of fs.readdirSync(this.dir)) {
         if (f.startsWith("rooms-") && f.endsWith(".json")) {
-          rooms = rooms.concat(JSON.parse(fs.readFileSync(path.join(this.dir, f), "utf8")).map((r) => r.name));
+          rooms = rooms.concat(roomList(JSON.parse(fs.readFileSync(path.join(this.dir, f), "utf8"))).map((r) => r.name));
         }
       }
       return { loggedIn: true, email: auth.email, rooms };
@@ -188,7 +190,7 @@ class UiServer extends HomebridgePluginUiServer {
       if (files.length) {
         const duid = files[0].f.slice(4, -4);
         map = zlib.gunzipSync(fs.readFileSync(path.join(this.dir, files[0].f)));
-        rooms = this.readJson(`rooms-${duid}.json`);
+        rooms = roomList(this.readJson(`rooms-${duid}.json`), true);
         status = this.readJson(`status-${duid}.json`);
       }
     } catch {

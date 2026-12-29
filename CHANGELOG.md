@@ -2,6 +2,18 @@
 
 Notable changes per version. Older versions (before 1.7.0) are in the git history.
 
+## 1.22.1
+
+- 🛠️ **Fixed: the settings screen said "not logged in"** after 1.22.0, for every user: it did not read the new per-map room list. It reads both the old and the new list now (also for the map picture in the settings).
+- 🏠 **The first start after the update keeps your rooms** – a robot with several maps (floors) that has another floor loaded at that start keeps the rooms saved before: they stay in Apple Home with their automations, and are cleaned again once Homebridge has started with the robot on their floor (until then, turning one on does nothing and the log says why).
+- 🏠 **Turning a room off while its floor's map loads** now calls the clean off.
+- 🏠 **When a robot with several maps does not say which one is loaded**, nothing is saved and no room is cleaned, with a clear message in the log (a room number could be one of another floor). Robots with one map are not affected.
+
+- 🛠️ **תוקן: מסך ההגדרות הציג "לא מחובר"** אחרי 1.22.0, לכל המשתמשים: הוא לא קרא את רשימת החדרים החדשה, לפי מפה. עכשיו הוא קורא גם את הישנה וגם את החדשה (גם לתמונת המפה בהגדרות).
+- 🏠 **ההפעלה הראשונה אחרי העדכון שומרת את החדרים** – רובוט עם כמה מפות (קומות) שבאותה הפעלה טעונה בו קומה אחרת שומר את החדרים שנשמרו קודם: הם נשארים באפליקציית הבית עם האוטומציות שלהם, וחוזרים לנקות אחרי ש‑Homebridge עלה פעם אחת כשהרובוט בקומה שלהם (עד אז הפעלה שלהם לא עושה כלום, ובלוג כתוב למה).
+- 🏠 **כיבוי חדר בזמן שהמפה של הקומה שלו נטענת** מבטל עכשיו את הניקוי.
+- 🏠 **כשרובוט עם כמה מפות לא מדווח איזו מהן טעונה**, לא נשמר כלום ואף חדר לא מנוקה, עם הודעה ברורה בלוג (מספר חדר יכול להיות של קומה אחרת). רובוטים עם מפה אחת לא מושפעים.
+
 ## 1.22.0
 
 - 🏠 **Robots with several maps (floors)** – the robot only tells the rooms of the map it has loaded. Until now, when Homebridge started while the robot was on another floor, the rooms of the first floor were removed from Apple Home, with their automations. Now the rooms of each map are saved, and a room is removed only when it is gone from its own map (or its map is deleted on the robot). Each room fan now belongs to its map: a room of another floor loads its map first and then cleans, so the right room is cleaned even when both floors use the same room number. A room name used on both floors gets the floor's name, e.g. "Living room (Upstairs)". The robot vacuum tile shows the rooms of the map loaded when Homebridge started, and loads that map before a room clean. With a single map nothing changes: same accessories, same automations.

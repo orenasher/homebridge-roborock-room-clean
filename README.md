@@ -196,6 +196,8 @@ A robot with more than one saved map (for example a home on two floors) only tel
 
 The robot vacuum tile in Apple Home shows the rooms of the map that was loaded when Homebridge started.
 
+Rooms saved by an older version, when the robot has another floor loaded at the first start after the update, stay in Apple Home but are not cleaned until Homebridge has started once with the robot on their floor. When the robot does not say which map it has loaded, no room is cleaned and nothing is saved (the log says so).
+
 ## Map camera
 
 Turn on **Map camera** in the plugin settings and the robot's map appears in Apple Home as a **camera**: the rooms in colour with their names, the walls, the path the robot drove, where it is now, its dock, the no-go zones from the Roborock app, and a status line (what the robot is doing, battery, area and time of the clean). While rooms are being cleaned, those rooms stand out and the others are toned down.

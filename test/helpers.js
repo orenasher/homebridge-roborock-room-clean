@@ -111,7 +111,7 @@ function startFakeBroker(robotLog, robot = {}) {
           if (req.method === "change_sound_volume") robot.volume = req.params[0];
           if (req.method === "get_status") {
             const st = robot.status || { state: 8, in_cleaning: 0, fan_power: 101, water_box_mode: 202, battery: 87 };
-            result = [robot.maps ? { ...st, map_status: ((robot.mapFlag || 0) << 2) | 3 } : st];
+            result = [robot.maps && !robot.hideMap ? { ...st, map_status: ((robot.mapFlag || 0) << 2) | 3 } : st];
           }
           const ts = Math.floor(Date.now() / 1000);
           const outTopic = topic.replace("rr/m/i/", "rr/m/o/");

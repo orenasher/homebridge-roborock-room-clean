@@ -72,6 +72,14 @@ const STATUS_SHARE_MS = 15000;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+
+/** Two room lists are the same rooms: the same room numbers with the same names. */
+function sameRooms(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  const key = (list) => list.map((r) => `${Number(r.segmentId)}=${String(r.name).trim().toLowerCase()}`).sort().join("|");
+  return key(a) === key(b);
+}
+
 class RoborockRoomCleanPlatform {
   constructor(log, config, api) {
     this.log = log;
@@ -388,7 +396,13 @@ class RoborockRoomCleanPlatform {
       },
       readStatus: (maxAgeMs) => this.readStatus(robot.duid, channel, maxAgeMs),
       // Its rooms are those of the map loaded at start: on a robot with several maps, that map is loaded before a clean.
-      ensureMap: (this.mapCounts.get(robot.duid) || 0) > 1 ? ((flag) => () => this.ensureMap(robot.duid, channel, flag, robot.name))(this.currentMaps.get(robot.duid)) : null,
+      ensureMap:
+        (this.mapCounts.get(robot.duid) || 0) > 1
+          ? ((flag) => () => {
+              if (flag == null) throw new Error("the map (floor) of its rooms is not known; not started");
+              return this.ensureMap(robot.duid, channel, flag, robot.name);
+            })(this.currentMaps.get(robot.duid))
+          : null,
       refreshSoon: (ms) => this.refreshStatusSoon(robot.duid, ms),
       sendToDock: (still) => this.sendToDock({ channel, robot, name }, still),
       // A fan or switch of this robot is on, or about to start.
@@ -537,6 +551,10 @@ class RoborockRoomCleanPlatform {
     const old = Array.isArray(saved) ? saved : null;
     const known = saved && !old && saved.maps && typeof saved.maps === "object" ? { ...saved.maps } : {};
     let primary = saved && !old && saved.primary != null ? Number(saved.primary) : null;
+    // Rooms whose map is not known yet: the plain list of 1.21 and before, when the robot has
+    // several maps and had another one loaded at the first start after the update. They keep their
+    // accessories (and automations), but are not cleaned until their map is clear.
+    let pending = old && old.length ? old : saved && !old && Array.isArray(saved.pending) ? saved.pending : null;
     let fresh = null;
     let current = null;
     let maps = null;
@@ -559,8 +577,34 @@ class RoborockRoomCleanPlatform {
     if (fresh) {
       current = mapOf(await channel.getStatus().catch(() => null));
       maps = await channel.getMaps().catch(() => null);
-      if (current == null) current = saved && !old && saved.current != null ? Number(saved.current) : 0;
-      if (primary == null) primary = current; // the map the rooms were first saved for keeps their old accessories
+      const several = (maps && maps.length > 1) || Object.keys(known).length > 1;
+      if (current == null && several) {
+        // The robot has several maps and does not say which one is loaded: whose rooms these are is
+        // not known, so nothing is saved; the saved lists are used, and no room of them is cleaned.
+        this.log.warn(
+          `${channel.name}: the robot has several maps but does not say which one is loaded; its room list is not saved, and the saved rooms are used.`
+        );
+        fresh = null;
+      } else if (current == null) {
+        // One map: that is the one loaded.
+        current = maps && maps.length === 1 ? maps[0].flag : Object.keys(known).length === 1 ? Number(Object.keys(known)[0]) : 0;
+      }
+    }
+    if (fresh) {
+      if (pending) {
+        // The saved list is this map's when it has the same rooms, or when the robot has only one map.
+        const same = sameRooms(pending, fresh);
+        if (same || !maps || maps.length <= 1) {
+          if (primary == null) primary = current;
+          pending = null;
+        } else {
+          this.log.warn(
+            `${channel.name}: the saved rooms (${pending.map((r) => r.name).join(", ")}) are not those of the map the robot has loaded; ` +
+              "they are kept, and are cleaned once Homebridge has started with the robot on their floor."
+          );
+        }
+      }
+      if (primary == null && !pending) primary = current; // the map the rooms were first saved for keeps their old accessories
       const name = maps ? (maps.find((m) => m.flag === current) || {}).name || "" : (known[current] || {}).name || "";
       known[current] = { name, rooms: fresh };
       if (maps) {
@@ -572,29 +616,35 @@ class RoborockRoomCleanPlatform {
           } else if (there.name) known[flag].name = there.name;
         }
       }
-      this.writeJson(cacheFile, { version: 2, primary, current, maps: known });
-    } else if (old && old.length) {
+      this.writeJson(cacheFile, { version: 2, primary, current, maps: known, ...(pending ? { pending } : {}) });
+    } else if (old && old.length && !(maps && maps.length > 1)) {
       current = 0;
       primary = 0;
       known[0] = { name: "", rooms: old };
+      pending = null;
       this.log.warn(`${channel.name}: robot did not answer, using the saved room list.`);
-    } else if (Object.keys(known).length) {
-      current = saved.current != null ? Number(saved.current) : Number(Object.keys(known)[0]);
-      this.log.warn(`${channel.name}: robot did not answer, using the saved room list.`);
+    } else if (Object.keys(known).length || pending) {
+      // The map the robot has loaded is not known now: shown as the one of the last start, but before
+      // a clean of a robot with several maps the plugin asks the robot again, and stops if it does not say.
+      current = saved && !old && saved.current != null ? Number(saved.current) : Object.keys(known).length ? Number(Object.keys(known)[0]) : null;
+      this.log.warn(`${channel.name}: using the saved room list.`);
     } else {
       this.log.error(`${channel.name}: could not read the room list (is the robot online and is a map saved?).`);
       this.currentMaps.set(channel.duid, null);
       return [];
     }
     this.currentMaps.set(channel.duid, current);
-    this.mapCounts.set(channel.duid, Object.keys(known).length);
+    // Several maps when several have saved rooms, or when the robot says it has several.
+    this.mapCounts.set(channel.duid, Math.max(Object.keys(known).length + (pending ? 1 : 0), maps ? maps.length : 0));
     const flags = Object.keys(known).map(Number).sort((a, b) => (a === current ? -1 : b === current ? 1 : a - b));
     const all = [];
     for (const flag of flags) {
       const { name, rooms } = known[flag];
       for (const r of rooms || []) all.push({ segmentId: r.segmentId, name: r.name, map: flag, mapName: name || "", primary: flag === primary });
     }
+    for (const r of pending || []) all.push({ segmentId: r.segmentId, name: r.name, map: null, mapName: "", primary: true, pending: true });
     const label = (flag) => (known[flag].name ? `${known[flag].name} (${flag})` : `map ${flag}`);
+    if (pending) this.log.info(`${channel.name}: saved rooms, map not known yet: ${pending.map((r) => `${r.name} (${r.segmentId})`).join(", ")}`);
     if (flags.length > 1) {
       for (const flag of flags) {
         const list = all.filter((r) => r.map === flag).map((r) => `${r.name} (${r.segmentId})`).join(", ");
@@ -614,7 +664,11 @@ class RoborockRoomCleanPlatform {
     if (flag == null) return;
     const status = await this.readStatus(duid, channel, 0).catch(() => null);
     const now = mapOf(status);
-    if (now == null || now === flag) return;
+    if (now === flag) return;
+    if (now == null) {
+      // Room numbers are only good on their own map: without knowing the loaded one, nothing is cleaned.
+      throw new Error("the robot does not say which map (floor) it has loaded, so the room could be one of another floor; not started");
+    }
     this.log.info(`${who}: the robot has map ${now} loaded; loading map ${flag} (the rooms' own map) first.`);
     await channel.send("load_multi_map", [flag]);
     const tries = 20;
@@ -787,11 +841,11 @@ class RoborockRoomCleanPlatform {
     // good on their own map, so the map is part of the accessory, and is loaded before a clean.
     const loaded = this.currentMaps.get(robot.duid);
     const mapFlags = [...new Set(segments.map((s) => s.map))];
-    const multiMap = mapFlags.length > 1;
+    const multiMap = mapFlags.length > 1 || (this.mapCounts.get(robot.duid) || 0) > 1;
     const nameCount = new Map();
     for (const s of segments) nameCount.set(s.name.trim().toLowerCase(), (nameCount.get(s.name.trim().toLowerCase()) || 0) + 1);
     const roomName = (seg) =>
-      multiMap && nameCount.get(seg.name.trim().toLowerCase()) > 1 ? `${seg.name} (${seg.mapName || `map ${seg.map}`})` : seg.name;
+      multiMap && nameCount.get(seg.name.trim().toLowerCase()) > 1 && !seg.pending ? `${seg.name} (${seg.mapName || `map ${seg.map}`})` : seg.name;
     // The rooms of the map they were first saved for keep the accessory they always had.
     const roomKey = (seg) => (seg.primary !== false || seg.map == null ? `room:${seg.segmentId}` : `room:map${seg.map}:${seg.segmentId}`);
     const onMap = (flag) => segments.filter((s) => s.map === flag);
@@ -814,6 +868,7 @@ class RoborockRoomCleanPlatform {
           robot,
           segments: [seg.segmentId],
           map: multiMap ? seg.map : null,
+          pendingMap: !!seg.pending,
           ...defaults,
           repeat: clampRepeat(own.repeat ?? defaults.repeat),
         });
@@ -855,6 +910,7 @@ class RoborockRoomCleanPlatform {
         robot,
         segments: ids.length ? ids : (multiMap ? onMap(progMap) : segments).map((s) => s.segmentId), // no rooms listed = every room (of its map)
         map: multiMap ? progMap : null,
+        pendingMap: multiMap && progMap === null,
         suction: prog.suction || defaults.suction,
         mopMode: prog.mopMode || defaults.mopMode,
         repeat: clampRepeat(prog.repeat ?? defaults.repeat),
@@ -1817,6 +1873,15 @@ class RoborockRoomCleanPlatform {
 
   async startProgram(program) {
     const { channel } = program;
+    const turn = (program.startTurn = (program.startTurn || 0) + 1);
+    if (program.pendingMap) {
+      // Its room numbers could be those of another floor: not cleaned until its map is known.
+      this.log.warn(
+        `${program.name}: not started: the map of its room(s) is not known yet. Restart Homebridge once while the robot is on that floor.`
+      );
+      setTimeout(() => this.setRunning(program, false), 500).unref?.();
+      return;
+    }
     this.takeOver(program);
     this.begun(program.robot.duid);
     program.adopted = false;
@@ -1835,7 +1900,14 @@ class RoborockRoomCleanPlatform {
         await sleep(2000);
       }
       // Rooms of another floor: that map is loaded first.
-      await this.ensureMap(program.robot.duid, channel, program.map, program.name);
+      if (program.map != null) {
+        await this.ensureMap(program.robot.duid, channel, program.map, program.name);
+        // Turned off (or started again) while the map was loading: this start is called off.
+        if (!program.running || program.startTurn !== turn) {
+          this.log.info(`${program.name}: turned off while its map was loading; not started.`);
+          return;
+        }
+      }
 
       // Only send settings that actually need to change.
       const fan = SUCTION[program.suction];

@@ -135,3 +135,100 @@ test("one map: nothing changes (same accessories, no map loading)", async () => 
     t.stop();
   }
 });
+
+test("rooms file: the settings page reads both the old list and the per-map file", () => {
+  const { roomList } = require("../lib/rooms");
+  const old = [{ segmentId: 16, name: "סלון" }];
+  assert.deepEqual(roomList(old), old);
+  const saved = { version: 2, primary: 0, current: 1, maps: { 0: { name: "Ground", rooms: old }, 1: { name: "Up", rooms: [{ segmentId: 18, name: "חדר שינה" }] } }, pending: [{ segmentId: 20, name: "x" }] };
+  assert.deepEqual(roomList(saved).map((r) => r.segmentId), [16, 18, 20]);
+  assert.deepEqual(roomList(saved, true).map((r) => r.segmentId), [18], "the loaded map only, for the map picture");
+  assert.deepEqual(roomList(null), []);
+  assert.deepEqual(roomList({ junk: 1 }), []);
+});
+
+test("first start after the update on another floor: the old rooms are kept, not cleaned until their map is clear", async () => {
+  const robot = FLOORS();
+  // 1.21 saved the ground-floor rooms as a plain list; now the robot has the first floor loaded.
+  const storage = fs.mkdtempSync(path.join(os.tmpdir(), "rrc-"));
+  const dir = path.join(storage, "roborock-room-clean");
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, `rooms-${DUID}.json`), JSON.stringify([{ segmentId: 16, name: "סלון" }, { segmentId: 17, name: "מטבח" }]));
+  robot.mapFlag = 1;
+  const one = await startPlatform({}, robot, [], dir);
+  let legacy;
+  try {
+    const uuid = (key) => one.api.hap.uuid.generate(`homebridge-roborock-room-clean:${DUID}:${key}`);
+    legacy = uuid("room:16");
+    // The old accessories are still there, and an old switch does not clean a room of this floor.
+    const old = [...one.platform.programs.values()].find((p) => p.uuid === legacy);
+    assert.ok(old && old.pendingMap, [...one.platform.programs.values()].map((p) => p.name).join(", "));
+    assert.ok(one.platform.programs.has(uuid("room:17")) || [...one.platform.programs.values()].some((p) => p.uuid === uuid("room:17")));
+    await one.platform.startProgram(old);
+    assert.ok(!one.robotLog.some((r) => r.method === "app_segment_clean"), "not cleaned while its map is not known");
+    assert.ok(one.logs.some((l) => /map of its room\(s\) is not known yet/.test(l)), one.logs.join("\n"));
+    // This floor's rooms get accessories of their own.
+    assert.ok([...one.platform.programs.values()].some((p) => p.map === 1 && p.segments[0] === 16 && p.uuid !== legacy));
+  } finally {
+    one.stop();
+  }
+  // Next start on the ground floor: the old rooms are recognised as this map's, with the same accessories.
+  robot.mapFlag = 0;
+  const two = await startPlatform({}, robot, [], dir);
+  try {
+    const old = [...two.platform.programs.values()].find((p) => p.uuid === legacy);
+    assert.ok(old && !old.pendingMap && old.map === 0, JSON.stringify(old && { map: old.map, pending: old.pendingMap }));
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, `rooms-${DUID}.json`), "utf8"));
+    assert.equal(saved.pending, undefined);
+    assert.equal(saved.primary, 0);
+  } finally {
+    two.stop();
+  }
+});
+
+test("a room of another floor turned off while its map loads is not started", async () => {
+  const robot = FLOORS();
+  robot.mapFlag = 1;
+  const first = await startPlatform({}, robot);
+  const dir = path.join(first.api.user.storagePath(), "roborock-room-clean");
+  first.stop();
+  robot.mapFlag = 0;
+  const t = await startPlatform({}, robot, [], dir);
+  try {
+    t.platform.mapWaitMs = 300;
+    robot.mapFlag = 1;
+    const room = [...t.platform.programs.values()].find((p) => p.map === 0 && p.segments[0] === 17);
+    const running = t.platform.startProgram(room);
+    await new Promise((r) => setTimeout(r, 100));
+    await t.platform.stopProgram(room);
+    await running;
+    assert.ok(!t.robotLog.some((r) => r.method === "app_segment_clean"), t.robotLog.map((r) => r.method).join(", "));
+    assert.ok(t.logs.some((l) => /turned off while its map was loading/.test(l)), t.logs.join("\n"));
+  } finally {
+    t.stop();
+  }
+});
+
+test("several maps, and the robot does not say which one is loaded: nothing is saved, and nothing is cleaned", async () => {
+  const robot = FLOORS();
+  robot.mapFlag = 1;
+  const first = await startPlatform({}, robot);
+  const dir = path.join(first.api.user.storagePath(), "roborock-room-clean");
+  first.stop();
+  robot.mapFlag = 0;
+  const file = path.join(dir, `rooms-${DUID}.json`);
+  const before = fs.readFileSync(file, "utf8");
+  robot.hideMap = true;
+  const t = await startPlatform({}, robot, [], dir);
+  try {
+    assert.equal(fs.readFileSync(file, "utf8"), before, "nothing saved");
+    assert.ok(t.logs.some((l) => /does not say which one is loaded/.test(l)), t.logs.join("\n"));
+    const room = [...t.platform.programs.values()].find((p) => p.map === 1);
+    assert.ok(room, [...t.platform.programs.values()].map((p) => `${p.name}@${p.map}`).join(", "));
+    await t.platform.startProgram(room);
+    assert.ok(!t.robotLog.some((r) => r.method === "app_segment_clean" || r.method === "load_multi_map"), t.robotLog.map((r) => r.method).join(", "));
+    assert.ok(t.logs.some((l) => /does not say which map \(floor\) it has loaded/.test(l)), t.logs.join("\n"));
+  } finally {
+    t.stop();
+  }
+});

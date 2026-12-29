@@ -2,6 +2,11 @@
 
 Notable changes per version. Older versions (before 1.7.0) are in the git history.
 
+## 1.22.0
+
+- 🏠 **Robots with several maps (floors)** – the robot only tells the rooms of the map it has loaded. Until now, when Homebridge started while the robot was on another floor, the rooms of the first floor were removed from Apple Home, with their automations. Now the rooms of each map are saved, and a room is removed only when it is gone from its own map (or its map is deleted on the robot). Each room fan now belongs to its map: a room of another floor loads its map first and then cleans, so the right room is cleaned even when both floors use the same room number. A room name used on both floors gets the floor's name, e.g. "Living room (Upstairs)". The robot vacuum tile shows the rooms of the map loaded when Homebridge started, and loads that map before a room clean. With a single map nothing changes: same accessories, same automations.
+- 🏠 **רובוטים עם כמה מפות (קומות)** – הרובוט מוסר רק את החדרים של המפה הטעונה בו. עד עכשיו, כש‑Homebridge עלה בזמן שהרובוט היה בקומה אחרת, החדרים של הקומה הראשונה נמחקו מאפליקציית הבית, יחד עם האוטומציות שלהם. עכשיו החדרים של כל מפה נשמרים, וחדר נמחק רק כשהוא נעלם מהמפה שלו (או כשהמפה שלו נמחקה ברובוט). כל מאוורר חדר שייך עכשיו למפה שלו: חדר של קומה אחרת טוען קודם את המפה שלו ורק אז מנקה, כך שהחדר הנכון מנוקה גם כששתי הקומות משתמשות באותו מספר חדר. שם חדר שקיים בשתי הקומות מקבל את שם הקומה, לדוגמה "סלון (קומה עליונה)". אריח השואב מציג את החדרים של המפה שהייתה טעונה כש‑Homebridge עלה, וטוען אותה לפני ניקוי חדרים. עם מפה אחת לא משתנה כלום: אותם אביזרים, אותן אוטומציות.
+
 ## 1.21.3
 
 - 📢 **A new look for the community links** – a fresh banner at the top of the settings screen and in the guide, led by the **Apple Home Israel WhatsApp channel** (new plugins and updates are posted there first), plus the WhatsApp community, the Facebook group and page, and Telegram. Nothing changes in how the plugin works.

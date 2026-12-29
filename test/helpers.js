@@ -90,7 +90,12 @@ function startFakeBroker(robotLog, robot = {}) {
           // "retry": the robot is still preparing the map.
           const notReady = wantsMap && robot.retries > 0 && robot.retries--;
           if (notReady) result = ["retry"];
-          if (req.method === "get_room_mapping") result = robot.rooms || [[16, "111", 14], [17, "222", 14]];
+          if (req.method === "get_room_mapping") result = (robot.maps ? robot.maps[robot.mapFlag || 0].rooms : null) || robot.rooms || [[16, "111", 14], [17, "222", 14]];
+          // Several maps (floors): the robot gives the rooms of the loaded map only.
+          if (req.method === "get_multi_maps_list" && robot.maps) {
+            result = [{ max_multi_map: 4, multi_map_count: Object.keys(robot.maps).length, map_info: Object.entries(robot.maps).map(([flag, m]) => ({ mapFlag: Number(flag), name: m.name })) }];
+          }
+          if (req.method === "load_multi_map" && robot.maps) robot.mapFlag = req.params[0];
           // The child lock (S7/S8): {lock_status: 0|1}, set with the same object.
           if (req.method === "set_child_lock_status" && req.params) robot.childLock = req.params.lock_status === 1;
           if (req.method === "get_child_lock_status") result = { lock_status: robot.childLock ? 1 : 0 };
@@ -104,7 +109,10 @@ function startFakeBroker(robotLog, robot = {}) {
           if (req.method === "get_clean_summary") result = robot.records ? { clean_time: 0, clean_area: 0, clean_count: robot.records.length, records: robot.records.map((r, i) => 1000 + robot.records.length - i) } : [];
           if (req.method === "get_clean_record" && robot.records) result = [robot.records[req.params[0] - 1001]];
           if (req.method === "change_sound_volume") robot.volume = req.params[0];
-          if (req.method === "get_status") result = [robot.status || { state: 8, in_cleaning: 0, fan_power: 101, water_box_mode: 202, battery: 87 }];
+          if (req.method === "get_status") {
+            const st = robot.status || { state: 8, in_cleaning: 0, fan_power: 101, water_box_mode: 202, battery: 87 };
+            result = [robot.maps ? { ...st, map_status: ((robot.mapFlag || 0) << 2) | 3 } : st];
+          }
           const ts = Math.floor(Date.now() / 1000);
           const outTopic = topic.replace("rr/m/i/", "rr/m/o/");
           // "action locked": the robot refuses a command it cannot do right now.

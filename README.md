@@ -15,6 +15,7 @@ A Homebridge plugin that adds a **fan in Apple Home for every room on your Robor
 - The fan stays on while the robot cleans and turns off when it's done. Turning it off sends the robot back to the dock.
 - A routine or room clean started from the Roborock app shows in Apple Home too, on its switch or fan.
 - Optional **robot vacuum**: the robot itself in Apple Home, with the vacuum icon, through Matter. See [Robot vacuum (Matter)](#robot-vacuum-matter).
+- **Several maps (floors)**: the rooms of every map are kept, and a room of another floor loads its map before it is cleaned. See [Several maps](#several-maps-floors).
 - Optional **map camera**: the robot's live map as a camera in Apple Home, in a colour style you choose. See [Map camera](#map-camera).
 - Settings page in English or Hebrew.
 
@@ -183,6 +184,17 @@ Good to know:
 - Matter support in Homebridge is new. If the vacuum shows "No Response", check the Homebridge log first; restarting the Apple device that shows it has helped others.
 - If the vacuum cannot be published, the log says so once and everything else in the plugin goes on working.
 - Turning `matterVacuum` off stops publishing the vacuum; remove it in the Home app too.
+
+## Several maps (floors)
+
+A robot with more than one saved map (for example a home on two floors) only tells the rooms of the map it has loaded. The plugin saves the rooms of each map it has seen, so:
+
+1. Start Homebridge once with the robot on each floor (or just let it run: every start saves the rooms of the floor the robot is on).
+2. Every room of every floor gets its own fan. A room name used on two floors gets the floor's name, e.g. "Living room (Upstairs)".
+3. Turning on a room of another floor first loads that floor's map on the robot, then cleans it (the robot must be on that floor, of course).
+4. A room is removed from Apple Home only when it is gone from its own map, or when the map is deleted on the robot.
+
+The robot vacuum tile in Apple Home shows the rooms of the map that was loaded when Homebridge started.
 
 ## Map camera
 

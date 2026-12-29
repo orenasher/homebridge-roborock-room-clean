@@ -4,7 +4,7 @@ const { roomAt } = require("./lib/rrmap");
 const fs = require("fs");
 const path = require("path");
 const cloud = require("./lib/cloud");
-const { RoborockSession } = require("./lib/robot");
+const { RoborockSession, mapOf } = require("./lib/robot");
 const { MapView } = require("./lib/mapview");
 const { PictureCamera } = require("./lib/camera");
 const { Painter } = require("./lib/painter");
@@ -88,6 +88,8 @@ class RoborockRoomCleanPlatform {
     this.views = new Map(); // duid -> MapView (the picture of the map camera)
     this.cameras = [];
     this.painter = null;
+    this.mapCounts = new Map(); // duid -> how many maps (floors) have saved rooms
+    this.currentMaps = new Map(); // duid -> the map (floor) the robot had loaded at start, or null
     this.vacuums = new Map(); // duid -> MatterVacuum (the robot as a robot vacuum in Apple Home)
     this.extras = new Map(); // duid -> RobotExtras (maintenance, error sensor, Do Not Disturb, volume, spot clean)
     this.pluginName = PLUGIN_NAME;
@@ -225,7 +227,10 @@ class RoborockRoomCleanPlatform {
       const netFile = `net-${robot.duid}.json`;
       const savedIp = (this.config.robotIps || {})[robot.name] || this.config.robotIp || (this.readJson(netFile) || {}).ip;
       const channel = this.session.channel(robot.duid, robot.localKey, robot.name, savedIp);
-      const segments = await this.loadRooms(channel, roomNames);
+      const allRooms = await this.loadRooms(channel, roomNames);
+      const loadedMap = this.currentMaps.get(robot.duid);
+      // The map camera and the robot vacuum show the map that is loaded: its rooms only.
+      const segments = allRooms.filter((r) => r.map === loadedMap);
       roomsOf.set(robot.duid, segments);
       if (!this.config.robotIp) {
         try {
@@ -257,10 +262,10 @@ class RoborockRoomCleanPlatform {
       if (this.config.childLockSwitch === true) {
         wanted.add(this.setupChildLock(robot, channel, robots.length > 1));
       }
-      const extras = new RobotExtras(this, robot, channel, robots.length > 1, segments);
+      const extras = new RobotExtras(this, robot, channel, robots.length > 1, allRooms);
       for (const uuid of extras.setup()) wanted.add(uuid);
       this.extras.set(robot.duid, extras);
-      for (const def of this.buildPrograms(robot, segments, robots.length > 1)) {
+      for (const def of this.buildPrograms(robot, allRooms, robots.length > 1)) {
         wanted.add(def.uuid);
         this.setupAccessory(def, channel);
       }
@@ -382,6 +387,8 @@ class RoborockRoomCleanPlatform {
         return { ...(monitor.full || {}), ...(monitor.last || {}), fullAt: monitor.fullAt };
       },
       readStatus: (maxAgeMs) => this.readStatus(robot.duid, channel, maxAgeMs),
+      // Its rooms are those of the map loaded at start: on a robot with several maps, that map is loaded before a clean.
+      ensureMap: (this.mapCounts.get(robot.duid) || 0) > 1 ? ((flag) => () => this.ensureMap(robot.duid, channel, flag, robot.name))(this.currentMaps.get(robot.duid)) : null,
       refreshSoon: (ms) => this.refreshStatusSoon(robot.duid, ms),
       sendToDock: (still) => this.sendToDock({ channel, robot, name }, still),
       // A fan or switch of this robot is on, or about to start.
@@ -517,9 +524,22 @@ class RoborockRoomCleanPlatform {
     return view;
   }
 
-  /** Room list for one robot: [{ segmentId, name }]. Falls back to the cache while the robot is offline. */
+  /**
+   * Room list for one robot, for every map (floor) it has: [{ segmentId, name, map, mapName, primary }].
+   * The robot only gives the rooms of the map it has loaded, so the rooms of each map are saved,
+   * and a room is only dropped when it is gone from its own map (or its map is gone from the robot).
+   * Falls back to the saved list while the robot is offline. `this.currentMaps` gets the loaded map.
+   */
   async loadRooms(channel, roomNames) {
     const cacheFile = `rooms-${channel.duid}.json`;
+    const saved = this.readJson(cacheFile);
+    // Up to 1.21: a plain list, the rooms of the map that was loaded then.
+    const old = Array.isArray(saved) ? saved : null;
+    const known = saved && !old && saved.maps && typeof saved.maps === "object" ? { ...saved.maps } : {};
+    let primary = saved && !old && saved.primary != null ? Number(saved.primary) : null;
+    let fresh = null;
+    let current = null;
+    let maps = null;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const mapping = await channel.getRoomMapping();
@@ -528,22 +548,85 @@ class RoborockRoomCleanPlatform {
           name: roomNames.get(m.roomId) || this.text.room(m.segmentId),
         }));
         if (rooms.length) {
-          this.writeJson(cacheFile, rooms);
-          this.log.info(`${channel.name}: rooms ${rooms.map((r) => `${r.name} (${r.segmentId})`).join(", ")}`);
-          return rooms;
+          fresh = rooms;
+          break;
         }
       } catch (err) {
         this.log.debug(`${channel.name}: reading rooms failed (attempt ${attempt}): ${err.message}`);
       }
       if (attempt < 3) await sleep(5000);
     }
-    const cached = this.readJson(cacheFile);
-    if (cached) {
+    if (fresh) {
+      current = mapOf(await channel.getStatus().catch(() => null));
+      maps = await channel.getMaps().catch(() => null);
+      if (current == null) current = saved && !old && saved.current != null ? Number(saved.current) : 0;
+      if (primary == null) primary = current; // the map the rooms were first saved for keeps their old accessories
+      const name = maps ? (maps.find((m) => m.flag === current) || {}).name || "" : (known[current] || {}).name || "";
+      known[current] = { name, rooms: fresh };
+      if (maps) {
+        for (const flag of Object.keys(known)) {
+          const there = maps.find((m) => m.flag === Number(flag));
+          if (!there) {
+            this.log.info(`${channel.name}: map ${flag} is no longer on the robot; its rooms are removed.`);
+            delete known[flag];
+          } else if (there.name) known[flag].name = there.name;
+        }
+      }
+      this.writeJson(cacheFile, { version: 2, primary, current, maps: known });
+    } else if (old && old.length) {
+      current = 0;
+      primary = 0;
+      known[0] = { name: "", rooms: old };
       this.log.warn(`${channel.name}: robot did not answer, using the saved room list.`);
-      return cached;
+    } else if (Object.keys(known).length) {
+      current = saved.current != null ? Number(saved.current) : Number(Object.keys(known)[0]);
+      this.log.warn(`${channel.name}: robot did not answer, using the saved room list.`);
+    } else {
+      this.log.error(`${channel.name}: could not read the room list (is the robot online and is a map saved?).`);
+      this.currentMaps.set(channel.duid, null);
+      return [];
     }
-    this.log.error(`${channel.name}: could not read the room list (is the robot online and is a map saved?).`);
-    return [];
+    this.currentMaps.set(channel.duid, current);
+    this.mapCounts.set(channel.duid, Object.keys(known).length);
+    const flags = Object.keys(known).map(Number).sort((a, b) => (a === current ? -1 : b === current ? 1 : a - b));
+    const all = [];
+    for (const flag of flags) {
+      const { name, rooms } = known[flag];
+      for (const r of rooms || []) all.push({ segmentId: r.segmentId, name: r.name, map: flag, mapName: name || "", primary: flag === primary });
+    }
+    const label = (flag) => (known[flag].name ? `${known[flag].name} (${flag})` : `map ${flag}`);
+    if (flags.length > 1) {
+      for (const flag of flags) {
+        const list = all.filter((r) => r.map === flag).map((r) => `${r.name} (${r.segmentId})`).join(", ");
+        this.log.info(`${channel.name}: ${label(flag)}${flag === current ? " [loaded]" : ""}: rooms ${list}`);
+      }
+    } else {
+      this.log.info(`${channel.name}: rooms ${all.map((r) => `${r.name} (${r.segmentId})`).join(", ")}`);
+    }
+    return all;
+  }
+
+  /**
+   * Before a clean of rooms of a given map: if the robot has another map loaded, load that one first
+   * (room numbers are only good on their own map). Throws when the robot does not load it.
+   */
+  async ensureMap(duid, channel, flag, who) {
+    if (flag == null) return;
+    const status = await this.readStatus(duid, channel, 0).catch(() => null);
+    const now = mapOf(status);
+    if (now == null || now === flag) return;
+    this.log.info(`${who}: the robot has map ${now} loaded; loading map ${flag} (the rooms' own map) first.`);
+    await channel.send("load_multi_map", [flag]);
+    const tries = 20;
+    for (let i = 0; i < tries; i++) {
+      await sleep(this.mapWaitMs ?? 1500);
+      const s = await channel.getStatus().catch(() => null);
+      if (mapOf(s) === flag) {
+        this.currentMaps.set(duid, flag);
+        return;
+      }
+    }
+    throw new Error(`the robot did not load map ${flag}`);
   }
 
   // ---------- routines ----------
@@ -699,8 +782,19 @@ class RoborockRoomCleanPlatform {
     // {room} placeholder (easy to lose when typing right-to-left), append it.
     let template = String(c.nameTemplate || this.text.fan).trim();
     if (!/\{room\}/i.test(template)) template = template ? `${template} {room}` : "{room}";
-    const byName = new Map(segments.map((s) => [s.name.trim().toLowerCase(), s]));
     const defs = [];
+    // A robot with several maps (floors): each room belongs to its map. Room numbers are only
+    // good on their own map, so the map is part of the accessory, and is loaded before a clean.
+    const loaded = this.currentMaps.get(robot.duid);
+    const mapFlags = [...new Set(segments.map((s) => s.map))];
+    const multiMap = mapFlags.length > 1;
+    const nameCount = new Map();
+    for (const s of segments) nameCount.set(s.name.trim().toLowerCase(), (nameCount.get(s.name.trim().toLowerCase()) || 0) + 1);
+    const roomName = (seg) =>
+      multiMap && nameCount.get(seg.name.trim().toLowerCase()) > 1 ? `${seg.name} (${seg.mapName || `map ${seg.map}`})` : seg.name;
+    // The rooms of the map they were first saved for keep the accessory they always had.
+    const roomKey = (seg) => (seg.primary !== false || seg.map == null ? `room:${seg.segmentId}` : `room:map${seg.map}:${seg.segmentId}`);
+    const onMap = (flag) => segments.filter((s) => s.map === flag);
 
     const makeName = (base) => (multiRobot ? `${base} (${robot.name})` : base);
 
@@ -715,10 +809,11 @@ class RoborockRoomCleanPlatform {
         if (exclude.has(seg.name.trim().toLowerCase())) continue;
         const own = perRoom.get(seg.name.trim().toLowerCase()) || perRoom.get(String(seg.segmentId)) || {};
         defs.push({
-          uuid: this.api.hap.uuid.generate(`${PLUGIN_NAME}:${robot.duid}:room:${seg.segmentId}`),
-          name: makeName(template.replace(/\{room\}/gi, seg.name).trim()),
+          uuid: this.api.hap.uuid.generate(`${PLUGIN_NAME}:${robot.duid}:${roomKey(seg)}`),
+          name: makeName(template.replace(/\{room\}/gi, roomName(seg)).trim()),
           robot,
           segments: [seg.segmentId],
+          map: multiMap ? seg.map : null,
           ...defaults,
           repeat: clampRepeat(own.repeat ?? defaults.repeat),
         });
@@ -728,13 +823,28 @@ class RoborockRoomCleanPlatform {
     for (const prog of c.programs || []) {
       if (!prog || !prog.name) continue;
       if (prog.robot && prog.robot !== robot.name && prog.robot !== robot.duid) continue;
-      const ids = [];
-      const missing = [];
-      for (const r of prog.rooms || []) {
-        const key = String(r).trim();
-        const seg = byName.get(key.toLowerCase()) || segments.find((s) => String(s.segmentId) === key);
-        if (seg) ids.push(seg.segmentId);
-        else missing.push(key);
+      // The rooms of a program are all on one map: the one with the most of them (the loaded one first).
+      let ids = [];
+      let missing = [];
+      let progMap = loaded;
+      const order = [loaded, ...mapFlags.filter((f) => f !== loaded)].filter((f, i, all) => all.indexOf(f) === i);
+      for (const flag of order) {
+        const here = multiMap ? onMap(flag) : segments;
+        const got = [];
+        const lost = [];
+        for (const r of prog.rooms || []) {
+          const key = String(r).trim();
+          const seg = here.find((s) => s.name.trim().toLowerCase() === key.toLowerCase() || roomName(s).trim().toLowerCase() === key.toLowerCase()) ||
+            here.find((s) => String(s.segmentId) === key);
+          if (seg) got.push(seg.segmentId);
+          else lost.push(key);
+        }
+        if (flag === order[0] || got.length > ids.length) {
+          ids = got;
+          missing = lost;
+          progMap = flag;
+        }
+        if (!multiMap) break;
       }
       if (missing.length) this.log.warn(`Program "${prog.name}": unknown room(s) ${missing.join(", ")}.`);
       if (!ids.length && (prog.rooms || []).length) continue;
@@ -743,7 +853,8 @@ class RoborockRoomCleanPlatform {
         uuid: this.api.hap.uuid.generate(`${PLUGIN_NAME}:${robot.duid}:program:${prog.name}`),
         name: makeName(prog.name),
         robot,
-        segments: ids.length ? ids : segments.map((s) => s.segmentId), // no rooms listed = every room
+        segments: ids.length ? ids : (multiMap ? onMap(progMap) : segments).map((s) => s.segmentId), // no rooms listed = every room (of its map)
+        map: multiMap ? progMap : null,
         suction: prog.suction || defaults.suction,
         mopMode: prog.mopMode || defaults.mopMode,
         repeat: clampRepeat(prog.repeat ?? defaults.repeat),
@@ -1723,6 +1834,8 @@ class RoborockRoomCleanPlatform {
         await channel.send("app_stop", []).catch(() => {});
         await sleep(2000);
       }
+      // Rooms of another floor: that map is loaded first.
+      await this.ensureMap(program.robot.duid, channel, program.map, program.name);
 
       // Only send settings that actually need to change.
       const fan = SUCTION[program.suction];

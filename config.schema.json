@@ -32,6 +32,97 @@
         ],
         "description": "Language of the plugin settings and of the names the plugin makes up itself. Changed with the Language box at the top of the plugin settings."
       },
+      "uiLanguage": {
+        "title": "Settings screen language",
+        "type": "string",
+        "description": "Language of the plugin settings screen only. Chosen with the Language box at the top of the plugin settings. Empty: the Language setting above.",
+        "oneOf": [
+          {
+            "title": "English",
+            "enum": [
+              "en"
+            ]
+          },
+          {
+            "title": "עברית",
+            "enum": [
+              "he"
+            ]
+          },
+          {
+            "title": "العربية",
+            "enum": [
+              "ar"
+            ]
+          },
+          {
+            "title": "Français",
+            "enum": [
+              "fr"
+            ]
+          },
+          {
+            "title": "Deutsch",
+            "enum": [
+              "de"
+            ]
+          },
+          {
+            "title": "Español",
+            "enum": [
+              "es"
+            ]
+          },
+          {
+            "title": "Português",
+            "enum": [
+              "pt"
+            ]
+          },
+          {
+            "title": "Русский",
+            "enum": [
+              "ru"
+            ]
+          },
+          {
+            "title": "Українська",
+            "enum": [
+              "uk"
+            ]
+          },
+          {
+            "title": "Ελληνικά",
+            "enum": [
+              "el"
+            ]
+          },
+          {
+            "title": "ქართული",
+            "enum": [
+              "ka"
+            ]
+          },
+          {
+            "title": "हिन्दी",
+            "enum": [
+              "hi"
+            ]
+          },
+          {
+            "title": "中文",
+            "enum": [
+              "zh"
+            ]
+          },
+          {
+            "title": "日本語",
+            "enum": [
+              "ja"
+            ]
+          }
+        ]
+      },
       "email": {
         "title": "Roborock account email",
         "type": "string",

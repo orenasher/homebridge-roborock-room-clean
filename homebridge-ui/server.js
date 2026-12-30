@@ -27,8 +27,19 @@ class UiServer extends HomebridgePluginUiServer {
     this.onRequest("/matter/status", () => this.matterStatus());
     this.onRequest("/map/themes", () => this.mapThemes());
     this.onRequest("/map/preview", (p) => this.mapPreview(p || {}));
+    this.onRequest("/i18n", (p) => this.translations(p || {}));
 
     this.ready();
+  }
+
+  /** The texts of the settings screen in one more language (homebridge-ui/i18n/<code>.json). */
+  translations({ lang }) {
+    if (!/^[a-z]{2}$/.test(String(lang || ""))) throw new RequestError("Unknown language", { status: 400 });
+    try {
+      return JSON.parse(fs.readFileSync(path.join(__dirname, "i18n", `${lang}.json`), "utf8"));
+    } catch (err) {
+      throw new RequestError("No translation for " + lang, { status: 404 });
+    }
   }
 
   authFile() {

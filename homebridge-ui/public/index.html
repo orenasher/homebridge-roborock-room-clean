@@ -67,10 +67,22 @@
 
 
 <div class="rr-lang mb-3">
-  <label for="rr-lang" class="mb-0">Language / שפה</label>
+  <label for="rr-lang" class="mb-0">🌐 Language / שפה</label>
   <select class="form-control form-control-sm rr-select" id="rr-lang">
-    <option value="en">English</option>
-    <option value="he">עברית</option>
+    <option value="en">🇺🇸 English</option>
+    <option value="he">🇮🇱 עברית</option>
+    <option value="ar">🇸🇦 العربية</option>
+    <option value="fr">🇫🇷 Français</option>
+    <option value="de">🇩🇪 Deutsch</option>
+    <option value="es">🇪🇸 Español</option>
+    <option value="pt">🇧🇷 Português</option>
+    <option value="ru">🇷🇺 Русский</option>
+    <option value="uk">🇺🇦 Українська</option>
+    <option value="el">🇬🇷 Ελληνικά</option>
+    <option value="ka">🇬🇪 ქართული</option>
+    <option value="hi">🇮🇳 हिन्दी</option>
+    <option value="zh">🇨🇳 中文</option>
+    <option value="ja">🇯🇵 日本語</option>
   </select>
 </div>
 
@@ -567,10 +579,31 @@
     };
 
     let lang = "en";
+    // The settings screen can be shown in these languages. English and Hebrew are above; the
+    // others are loaded from the plugin (homebridge-ui/i18n/<code>.json) when chosen. A text a
+    // language lacks shows in English.
+    const UI_LANGS = ["en", "he", "ar", "fr", "de", "es", "pt", "ru", "uk", "el", "ka", "hi", "zh", "ja"];
+    const RTL = new Set(["he", "ar"]);
+    async function loadLanguage(code) {
+      if (!UI_LANGS.includes(code)) return "en";
+      if (STR[code]) return code;
+      try {
+        const texts = await homebridge.request("/i18n", { lang: code });
+        if (texts && typeof texts === "object") {
+          STR[code] = texts;
+          return code;
+        }
+      } catch (e) {
+        // shown in English
+      }
+      return "en";
+    }
+    // The language of the names the plugin makes up (fans, sensors): English or Hebrew.
+    const namesLang = () => (lang === "he" ? "he" : "en");
 
     /** A text in the chosen language (English when it has no translation), with {placeholders} filled in. */
     function t(key, vars) {
-      let text = STR[lang][key];
+      let text = (STR[lang] || STR.en)[key];
       if (text === undefined) text = STR.en[key];
       if (typeof text !== "string") return text;
       return text.replace(/\{(\w+)\}/g, (all, name) => (vars && name in vars ? vars[name] : all));
@@ -578,7 +611,7 @@
 
     /** Put the chosen language on the fixed parts of the page. */
     function applyLanguage() {
-      document.documentElement.setAttribute("dir", lang === "he" ? "rtl" : "ltr");
+      document.documentElement.setAttribute("dir", RTL.has(lang) ? "rtl" : "ltr");
       document.documentElement.setAttribute("lang", lang);
       $("rr-lang").value = lang;
       document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
@@ -1064,7 +1097,7 @@
         try {
           const settings = mapSettings(block);
           if (mapTrying) mapTrying(settings);
-          const res = await homebridge.request("/map/preview", { ...settings, language: lang });
+          const res = await homebridge.request("/map/preview", { ...settings, language: namesLang() });
           if (mine !== previewCount) return; // a newer preview is on its way
           $("rr-map-img").src = res.image;
           $("rr-map-note").textContent = t(res.demo ? "map.demo" : "map.yours");
@@ -1329,7 +1362,7 @@
     // setting shows up by itself, in English until it gets a Hebrew text above.
 
     function fieldText(key, index, fallback) {
-      const texts = STR[lang]["field." + key];
+      const texts = (STR[lang] || {})["field." + key];
       return (Array.isArray(texts) && texts[index]) || fallback || "";
     }
 
@@ -1476,7 +1509,7 @@
 
     /** Hebrew: draw the settings here and hide the regular form. English: show the regular form. */
     async function showSettingsForm() {
-      if (lang === "he" && !schema) {
+      if (lang !== "en" && !schema) {
         // Asked for only when needed, and never waited for longer than a few seconds.
         try {
           schema = await Promise.race([homebridge.getPluginConfigSchema(), new Promise((resolve) => setTimeout(() => resolve(null), 4000))]);
@@ -1485,7 +1518,7 @@
         }
       }
       const props = schema && schema.schema && schema.schema.properties;
-      if (lang !== "he" || !props || !Array.isArray(schema.layout)) {
+      if (lang === "en" || !props || !Array.isArray(schema.layout)) {
         $("rr-form").style.display = "none";
         homebridge.showSchemaForm();
         return;
@@ -1499,9 +1532,12 @@
     }
 
     $("rr-lang").addEventListener("change", () => {
-      const chosen = $("rr-lang").value === "he" ? "he" : "en";
+      const wanted = $("rr-lang").value;
       serial(async () => {
-        await setField("language", chosen);
+        const chosen = await loadLanguage(wanted);
+        await setField("uiLanguage", chosen === "en" ? undefined : chosen);
+        // English and Hebrew are also the language of the names the plugin makes up (as before).
+        if (chosen === "en" || chosen === "he") await setField("language", chosen);
         lang = chosen;
         applyLanguage();
         resetProgramForm((await loadConfig()).block);
@@ -1569,7 +1605,7 @@
     /** What went wrong, in the chosen language when Roborock gave a known reason. */
     function errorText(e) {
       const code = e && e.error && e.error.code;
-      const known = code != null && STR[lang]["error." + code];
+      const known = code != null && (STR[lang] || {})["error." + code];
       return known || (e && (e.message || (e.error && e.error.message))) || String(e);
     }
 
@@ -1625,7 +1661,10 @@
       await renderAll();
     });
 
-    lang = (await loadConfig()).block.language === "he" ? "he" : "en";
+    {
+      const { block } = await loadConfig();
+      lang = await loadLanguage(block.uiLanguage || (block.language === "he" ? "he" : "en"));
+    }
     applyLanguage();
     await refresh();
     await showVacuumCard();

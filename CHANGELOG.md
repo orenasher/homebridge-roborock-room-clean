@@ -2,6 +2,12 @@
 
 Notable changes per version. Older versions (before 1.7.0) are in the git history.
 
+## 1.23.0
+
+- 🌐 **The settings screen in 14 languages** – the **🌐 Language** box at the top of the settings now has 🇺🇸 English (the default), 🇮🇱 עברית, 🇸🇦 العربية, 🇫🇷 Français, 🇩🇪 Deutsch, 🇪🇸 Español, 🇧🇷 Português, 🇷🇺 Русский, 🇺🇦 Українська, 🇬🇷 Ελληνικά, 🇬🇪 ქართული, 🇮🇳 हिन्दी, 🇨🇳 中文 and 🇯🇵 日本語. Every text, setting and help line is translated; Hebrew and Arabic are shown right-to-left. English and Hebrew also set the language of the names the plugin makes up, as before; the other languages change only the settings screen, so your accessories, names and automations stay exactly as they are.
+
+- 🌐 **מסך ההגדרות ב‑14 שפות** – בתיבה **🌐 Language / שפה** שבראש ההגדרות יש עכשיו 🇺🇸 English (ברירת המחדל), 🇮🇱 עברית, 🇸🇦 العربية, 🇫🇷 Français, 🇩🇪 Deutsch, 🇪🇸 Español, 🇧🇷 Português, 🇷🇺 Русский, 🇺🇦 Українська, 🇬🇷 Ελληνικά, 🇬🇪 ქართული, 🇮🇳 हिन्दी, 🇨🇳 中文 ו‑🇯🇵 日本語. כל הטקסטים, ההגדרות והסברים מתורגמים; עברית וערבית מוצגות מימין לשמאל. אנגלית ועברית קובעות גם את שפת השמות שהפלאגין יוצר, כמו קודם; שאר השפות משנות רק את מסך ההגדרות, כך שהאביזרים, השמות והאוטומציות נשארים בדיוק כמו שהם.
+
 ## 1.22.2
 
 - 📢 **A bigger WhatsApp channel banner** – the **Apple Home Israel WhatsApp channel** is now big at the very top of the settings screen and the guide, and every link has its network's own logo: WhatsApp, Facebook, Telegram, Instagram and TikTok. Nothing changes in how the plugin works.

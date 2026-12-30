@@ -17,7 +17,7 @@ A Homebridge plugin that adds a **fan in Apple Home for every room on your Robor
 - Optional **robot vacuum**: the robot itself in Apple Home, with the vacuum icon, through Matter. See [Robot vacuum (Matter)](#robot-vacuum-matter).
 - **Several maps (floors)**: the rooms of every map are kept, and a room of another floor loads its map before it is cleaned. See [Several maps](#several-maps-floors).
 - Optional **map camera**: the robot's live map as a camera in Apple Home, in a colour style you choose. See [Map camera](#map-camera).
-- Settings page in English or Hebrew.
+- Settings page in 14 languages: English, Hebrew, Arabic, French, German, Spanish, Portuguese, Russian, Ukrainian, Greek, Georgian, Hindi, Chinese and Japanese.
 
 It sends the room-clean command straight to the robot, so the room fans do **not** use Roborock routines ("work plans") and the app's **10-routine limit does not apply**.
 
@@ -224,9 +224,11 @@ Good to know:
 - The picture is as wide or as tall as your home, between 3:4 upright and 16:9 wide.
 - Turning `mapCamera` off stops the camera; remove it in the Home app too, or it stays there as "No Response".
 
-## Language (English / עברית)
+## Language
 
-The **Language** box at the top of the plugin settings switches the settings page between English (the default) and Hebrew, right-to-left. Hebrew also changes the names the plugin makes up itself for new installs (`ניקוי {room}`, `טעינת S8`). Names you typed and names from the Roborock app are never changed, and the Homebridge log stays in English.
+The **🌐 Language** box at the top of the plugin settings shows the settings page in one of 14 languages: 🇺🇸 English (the default), 🇮🇱 עברית, 🇸🇦 العربية, 🇫🇷 Français, 🇩🇪 Deutsch, 🇪🇸 Español, 🇧🇷 Português, 🇷🇺 Русский, 🇺🇦 Українська, 🇬🇷 Ελληνικά, 🇬🇪 ქართული, 🇮🇳 हिन्दी, 🇨🇳 中文 and 🇯🇵 日本語. Hebrew and Arabic are shown right-to-left. The choice is saved as `uiLanguage` and only changes the settings page.
+
+Hebrew also changes the names the plugin makes up itself for new installs (`ניקוי {room}`, `טעינת S8`). Names you typed and names from the Roborock app are never changed, and the Homebridge log stays in English.
 
 ## Settings
 
@@ -246,6 +248,7 @@ The **Language** box at the top of the plugin settings switches the settings pag
 | `routineNameTemplate` | `{routine}` | Switch name, `{routine}` = routine name from the Roborock app |
 | `followExternal` | `true` | Show cleans started outside Apple Home on the matching switch or fan |
 | `language` | `en` | `en` or `he` (Hebrew): language of the settings page, of the default names and of the texts on the map |
+| `uiLanguage` | – | language of the settings page only: `he`, `ar`, `fr`, `de`, `es`, `pt`, `ru`, `uk`, `el`, `ka`, `hi`, `zh` or `ja`; set by the 🌐 Language box |
 | `matterVacuum` | `false` | Add the robot as a [robot vacuum](#robot-vacuum-matter) through Matter |
 | `matterVacuumName` | the robot's name | Name of the robot vacuum |
 | `mapCamera` | `false` | Add the [map camera](#map-camera) |
@@ -318,6 +321,8 @@ Protocol details based on [python-roborock](https://github.com/Python-roborock/p
 - **עוצמת שמע**: עוצמת הקול של הרובוט כבהירות של מנורה; כיבוי משתיק.
 
 כדי לעבור לעברית: פתח את הגדרות התוסף ב-Homebridge ובחר **עברית** בתיבה **Language / שפה** שבראש העמוד, לחץ על שמירה והפעל מחדש את Homebridge.
+
+מסך ההגדרות זמין ב‑14 שפות: 🇺🇸 English (ברירת המחדל), 🇮🇱 עברית, 🇸🇦 العربية, 🇫🇷 Français, 🇩🇪 Deutsch, 🇪🇸 Español, 🇧🇷 Português, 🇷🇺 Русский, 🇺🇦 Українська, 🇬🇷 Ελληνικά, 🇬🇪 ქართული, 🇮🇳 हिन्दी, 🇨🇳 中文 ו‑🇯🇵 日本語 – בוחרים בתיבה **🌐 Language / שפה**. עברית וערבית מוצגות מימין לשמאל. שפה שאינה אנגלית או עברית משנה רק את מסך ההגדרות; שמות האביזרים נשארים באנגלית.
 
 </div>
 
